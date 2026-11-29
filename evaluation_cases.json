@@ -1,0 +1,17 @@
+[
+  {
+    "question": "How long does the contract last?",
+    "expected_answer": "Two years initially, with one optional two-year renewal, for a maximum of four years.",
+    "expected_page": 2
+  },
+  {
+    "question": "How long must the submitted tender remain valid?",
+    "expected_answer": "180 days.",
+    "expected_page": 3
+  },
+  {
+  "question": "What is the name of the company that won this contract?",
+  "expected_answer": "The supplied sources do not identify the winning company.",
+  "expected_page": null
+  }
+]
