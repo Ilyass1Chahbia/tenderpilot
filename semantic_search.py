@@ -1,6 +1,9 @@
 import json
 import requests
+import os
 from pathlib import Path
+
+run_dir = Path(os.environ.get("TENDERPILOT_RUN_DIR", "documents"))
 
 def similarity(first, second):
     if len(first) != len(second):
@@ -104,7 +107,7 @@ with open("documents/retrieved_context.txt", "w", encoding="utf-8") as file:
 
 print("Context saved:", len(included_pages), "complete pages")
 
-with open("documents/source_pages.json", "w", encoding="utf-8") as file:
+with open(run_dir / "source_pages.json", "w", encoding="utf-8") as file:
     json.dump(source_pages, file, indent=2)
 
 instructions = """Answer the question using only the supplied sources.
@@ -121,7 +124,7 @@ prompt = (
     + "\n\nSources:\n" + context
 )
 
-with open("documents/answer_prompt.txt", "w", encoding="utf-8") as file:
+with open(run_dir / "answer_prompt.txt", "w", encoding="utf-8") as file:
     file.write(prompt)
 
 print("Answer prompt saved.")

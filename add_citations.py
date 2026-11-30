@@ -1,7 +1,11 @@
 import json
 import sys
+import os
+from pathlib import Path
 
-with open("documents/source_pages.json", encoding="utf-8") as file:
+run_dir = Path(os.environ.get("TENDERPILOT_RUN_DIR", "documents"))
+
+with open(run_dir / "source_pages.json", encoding="utf-8") as file:
     source_pages = json.load(file)
 
 answer = sys.stdin.read().strip()
