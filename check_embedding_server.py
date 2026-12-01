@@ -1,6 +1,7 @@
 import requests
+from settings import EMBEDDING_URL
 
-url = "http://100.90.217.38:8765/embed"
+url = EMBEDDING_URL
 
 payload = {
     "texts": ["query: Who is the buyer?"]

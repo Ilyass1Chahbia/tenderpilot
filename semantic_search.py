@@ -2,6 +2,7 @@ import json
 import requests
 import os
 from pathlib import Path
+from settings import EMBEDDING_URL
 
 run_dir = Path(os.environ.get("TENDERPILOT_RUN_DIR", "documents"))
 
@@ -29,7 +30,7 @@ if not question:
     raise SystemExit("Please enter a question.")
 
 response = requests.post(
-    "http://100.90.217.38:8765/embed",
+    EMBEDDING_URL,
     json={"texts": ["query: " + question]},
     timeout=60
 )

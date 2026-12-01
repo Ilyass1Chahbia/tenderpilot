@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import requests
+from settings import EMBEDDING_URL
 
 chunks = []
 
@@ -15,7 +16,7 @@ texts = []
 for chunk in chunks:
     texts.append("passage: " + chunk["text"])
 response = requests.post(
-    "http://100.90.217.38:8765/embed",
+    EMBEDDING_URL,
     json={"texts": texts},
     timeout=120
     )

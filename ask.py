@@ -3,6 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import shlex
+from settings import OLLAMA_HOST, OLLAMA_MODEL, OLLAMA_SSH_TARGET
 
 
 def answer_question(question):
@@ -10,6 +12,13 @@ def answer_question(question):
     if not question:
         raise ValueError("Enter a question.")
 
+    if not OLLAMA_SSH_TARGET:
+        raise RuntimeError("Set TENDERPILOT_OLLAMA_SSH_TARGET before running TenderPilot.")
+
+    remote_command = shlex.join([
+        "env", f"OLLAMA_HOST={OLLAMA_HOST}",
+        "ollama", "run", OLLAMA_MODEL, "--think=false",
+    ])
     with TemporaryDirectory() as directory:
         run_dir = Path(directory)
         options = {
@@ -25,11 +34,7 @@ def answer_question(question):
             **options,
         )
         generated = subprocess.run(
-            [
-                "ssh", "yassine@100.90.217.38",
-                "OLLAMA_HOST=http://172.17.0.1:11434 "
-                "ollama run qwen3.5:4b --think=false",
-            ],
+            ["ssh", "--", OLLAMA_SSH_TARGET, remote_command],
             input=(run_dir / "answer_prompt.txt").read_text(encoding="utf-8"),
             **options,
         )
