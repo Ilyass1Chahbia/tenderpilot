@@ -3,6 +3,7 @@ import requests
 import os
 from pathlib import Path
 from settings import EMBEDDING_URL
+import re
 
 run_dir = Path(os.environ.get("TENDERPILOT_RUN_DIR", "documents"))
 
@@ -29,9 +30,16 @@ question = input("Question: ").strip()
 if not question:
     raise SystemExit("Please enter a question.")
 
+search_question = re.sub(
+    r"\b(?:(?:for\s+)?notice\s+)?[1-9]\d*-\d{4}\b",
+    "",
+    question,
+    flags=re.IGNORECASE,
+).strip()
+
 response = requests.post(
     EMBEDDING_URL,
-    json={"texts": ["query: " + question]},
+    json={"texts": ["query: " + (search_question or question)]},
     timeout=60
 )
 response.raise_for_status()
@@ -47,12 +55,28 @@ print("Stored chunks:", len(index_data["chunks"]))
 print("Question embeddings received:", len(data["embeddings"]))
 print("Numbers in question embedding:", len(question_embedding))
 
-selected_source = "2026-OJS214-00763826-en.pdf"
+selected_source = os.getenv(
+    "TENDERPILOT_SOURCE_FILE", "2026-OJS214-00763826-en.pdf"
+)
+
+notice_id = re.search(r"\b([1-9]\d*)-(\d{4})\b", question)
+
+if notice_id and not selected_source:
+    number, year = notice_id.groups()
+    prefix = re.compile(rf"^{year}-OJS\d+-0*{number}-")
+
+    for chunk in index_data["chunks"]:
+        if prefix.match(chunk["source_file"]):
+            selected_source = chunk["source_file"]
+            break
+
+    if not selected_source:
+        raise SystemExit(f"Notice {notice_id.group()} is not indexed.")
 
 results = []
 
 for chunk in index_data["chunks"]:
-    if chunk["source_file"] != selected_source:
+    if selected_source and chunk["source_file"] != selected_source:
         continue
 
     result = chunk.copy()
@@ -64,7 +88,20 @@ for chunk in index_data["chunks"]:
 
 print("Chunks searched:", len(results))
 
-top_results = sorted(results, key=get_score, reverse=True)[:3]
+ranked_chunks = sorted(results, key=get_score, reverse=True)
+top_results = []
+seen_pages = set()
+
+for chunk in ranked_chunks:
+    page_key = (chunk["source_file"], chunk["page_number"])
+    if page_key in seen_pages:
+        continue
+
+    seen_pages.add(page_key)
+    top_results.append(chunk)
+
+    if len(top_results) == 3:
+        break
 
 for result in top_results:
     print(
@@ -97,7 +134,10 @@ for result in top_results:
     included_pages.add(page_key)
 
     source_number = len(included_pages)
-    source_pages[str(source_number)] = result["page_number"]
+    source_pages[str(source_number)] = {
+        "source_file": result["source_file"],
+        "page_number": result["page_number"],
+    }
     context += f"[Source {source_number}]\n"
     context += "File: " + result["source_file"] + "\n"
     context += "Page: " + str(result["page_number"]) + "\n"
@@ -116,6 +156,7 @@ If a source directly states the answer, give that fact in one sentence.
 After your answer, copy one short, exact quote that supports it.
 Put the source label immediately after the quote, in the form [Source N].
 Use the label from the passage you quoted.
+For contract duration, state the initial term, renewal terms, and maximum total when the sources provide them.
 If the answer is missing, say "The supplied sources do not state this."
 """
 
